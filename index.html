@@ -69,7 +69,7 @@ const Q=[
 ];
 const L=["А","Б","В","Г"];
 const card=document.getElementById("card"),fill=document.getElementById("fill"),cnt=document.getElementById("cnt"),sc=document.getElementById("score");
-let i=0,right=0;
+let i=0,right=0,log=[];
 function show(){
   const d=Q[i];
   cnt.textContent=(i+1)+"/12";sc.textContent="Верно: "+right;
@@ -87,7 +87,7 @@ function show(){
 function pick(k){
   const d=Q[i],bs=[...card.querySelectorAll(".opt")],ok=k===d.c;
   bs.forEach((b,n)=>{b.disabled=true;if(n===d.c)b.classList.add("ok");else if(n===k)b.classList.add("bad");else b.classList.add("dim")});
-  if(ok)right++;
+  if(ok)right++;log.push({q:i+1,answer:k,correct:ok});
   sc.textContent="Верно: "+right;
   const n=document.createElement("div");n.className="note "+(ok?"ok":"bad");
   n.textContent=(ok?"Правильно! ":"Неверно. ")+d.e;card.append(n);
@@ -95,15 +95,15 @@ function pick(k){
   nx.textContent=i===11?"Узнать результат":"Дальше";
   nx.onclick=()=>{i++;i<12?show():finish()};card.append(nx);
 }
-function finish(){
-  fill.style.width="100%";cnt.textContent="12/12";
-  const p=Math.round(right/12*100);
-  const m=p===100?"Идеально! Ты знаешь бота как создатель.":p>=75?"Отличный результат!":p>=50?"Неплохо, но есть что повторить.":"Самое время изучить команды бота.";
-  card.innerHTML='<div class="res"><div class="ring" style="--p:'+p+'"><div>'+right+'/12</div></div><h2>'+p+'% правильных ответов</h2><p></p><button class="btn" type="button" id="again">Пройти заново</button></div>';
-  card.querySelector("p").textContent=m;
-  document.getElementById("again").onclick=()=>{i=0;right=0;show()};
+function finish(){send();try{localStorage.setItem('quizDone',JSON.stringify({right:right}))}catch(e){}done(right)}
+function done(r){
+  fill.style.width="100%";cnt.textContent="12/12";sc.textContent="Верно: "+r;
+  const p=Math.round(r/12*100);
+  card.innerHTML='<div class="res"><div class="ring" style="--p:'+p+'"><div>'+r+'/12</div></div><h2>'+p+'% правильных ответов</h2><p>Ваши ответы отправлены ✅</p><p>Спасибо за участие! Пройти опрос повторно нельзя.</p></div>';
 }
-show();
+const API='';
+function send(){try{fetch(API+'/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:right,total:12,percent:Math.round(right/12*100),answers:log})}).catch(()=>{})}catch(e){}}
+try{const sv=localStorage.getItem('quizDone');if(sv){right=JSON.parse(sv).right;done(right)}else show()}catch(e){show()}
 </script>
 </body>
 </html>
