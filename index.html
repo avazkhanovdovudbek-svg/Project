@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Alliance VS Quiz</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#070d1f;--bg2:#0d1833;--card:#101e3d;--line:#1e3262;--text:#e6f1ff;--mute:#8aa0c8;--neon:#19f0d2;--ok:#2be28a;--bad:#ff4d6d}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 80% -10%,#12306a55,transparent),radial-gradient(700px 500px at 0% 110%,#19f0d218,transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:640px;padding:20px 16px 32px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--bg2);border:1px solid var(--neon);display:grid;place-items:center;font-size:26px;box-shadow:0 0 18px #19f0d255,inset 0 0 12px #19f0d222}
+h1{font-size:1.5rem;margin:0;text-shadow:0 0 14px #19f0d288}
+h1 span{color:var(--neon)}
+.sub{color:var(--mute);font-size:.85rem;margin-top:2px}
+.bar{height:8px;background:var(--bg2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0fb5ff,var(--neon));box-shadow:0 0 12px var(--neon);transition:width .5s ease}
+.count{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem;margin:0 2px 8px}
+.card{background:linear-gradient(180deg,var(--card),#0b1630);border:1px solid var(--line);border-radius:20px;padding:22px 18px;margin-top:18px;box-shadow:0 0 30px #19f0d211;animation:in .4s ease}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.q{font-size:1.15rem;line-height:1.4;margin:0 0 18px;font-weight:600}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:1rem;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s,transform .15s}
+.opt b{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#19f0d214;color:var(--neon);font-size:.9rem}
+.opt:hover:not(:disabled){border-color:var(--neon);box-shadow:0 0 14px #19f0d244;transform:translateX(3px)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:#2be28a1c;box-shadow:0 0 16px #2be28a55}
+.opt.ok b{background:var(--ok);color:#04150d}
+.opt.bad{border-color:var(--bad);background:#ff4d6d1c;box-shadow:0 0 16px #ff4d6d55;animation:shake .35s}
+.opt.bad b{background:var(--bad);color:#fff}
+.opt.dim{opacity:.45}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.note{margin-top:16px;padding:13px 14px;border-radius:12px;font-size:.93rem;line-height:1.45;border-left:3px solid}
+.note.ok{background:#2be28a12;border-color:var(--ok)}
+.note.bad{background:#ff4d6d12;border-color:var(--bad)}
+.btn{margin-top:16px;width:100%;padding:14px;border-radius:14px;border:0;background:var(--neon);color:#04201c;font:inherit;font-weight:700;font-size:1rem;cursor:pointer;box-shadow:0 0 20px #19f0d277}
+.res{text-align:center}
+.ring{width:170px;height:170px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--neon) calc(var(--p)*1%),var(--bg2) 0);box-shadow:0 0 30px #19f0d244}
+.ring div{width:140px;height:140px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:2.4rem;font-weight:800;color:var(--neon);text-shadow:0 0 14px var(--neon)}
+.res h2{margin:0 0 6px;font-size:1.4rem}
+.res p{margin:4px 0;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">🤖</div>
+  <div><h1>Alliance <span>VS</span> Quiz</h1><div class="sub">Насколько хорошо ты знаешь бота?</div></div>
+</header>
+<div class="count"><span id="cnt">1/12</span><span id="score">Верно: 0</span></div>
+<div class="bar"><i id="fill"></i></div>
+<section class="card" id="card"></section>
+</main>
+<script>
+const Q=[
+{q:"Какую команду нужно написать в чат, чтобы получить ежедневную карточку самолёта?",o:["Самолёт","Ишак","Карта","Борт"],c:1,e:"Команда «Ишак» открывает ежедневную карточку самолёта."},
+{q:"Сколько монет списывается за открытие ежедневной карточки (для обычного пользователя)?",o:["10","25","50","100"],c:2,e:"Обычный пользователь платит 50 монет за открытие карточки."},
+{q:"Какая редкость карточки самая высокая?",o:["Легендарная","Мифическая","Ультра","Редкая"],c:2,e:"Порядок редкостей: обычная, редкая, мифическая, легендарная, ультра. Ультра — самая высокая."},
+{q:"Что нужно сделать, чтобы бот сменил твоё отображаемое имя?",o:["Написать «+ник Имя»","Написать «/name»","Написать «переименуй»","Написать «ник»"],c:0,e:"Отправь «+ник Имя» — и бот будет называть тебя так."},
+{q:"Какая команда показывает статистику сообщений за сегодня?",o:["«Стата»","«Инфо»","«Профиль»","«Топ»"],c:0,e:"«Стата» показывает активность в чате за сегодня."},
+{q:"Что произойдёт, если пользователь получит 3 предупреждения (варна)?",o:["Будет мут на 1 час","Будет автобан","Бот удалит его сообщения","Ничего"],c:1,e:"Третий варн приводит к автоматическому бану."},
+{q:"Какую игру можно сыграть с ботом, где нужно называть города по последней букве?",o:["Викторина","Города","Ассоциации","Слова"],c:1,e:"Это классическая игра «Города»."},
+{q:"Что нужно написать, чтобы бот сгенерировал картинку?",o:["«Нарисуй ...»","«Картинка ...»","«Фото ...»","«Покажи ...»"],c:0,e:"Напиши «Нарисуй ...» и опиши, что нужно изобразить."},
+{q:"Как бот помогает с домашними заданиями по фото?",o:["Даёт готовые ответы по просьбе","Только переводит текст","Отправляет учителю","Никак"],c:0,e:"Бот распознаёт фото с заданием и выдаёт готовое решение."},
+{q:"Какой уровень репутации нужен для команды «Мут»?",o:["1 ранг","2 ранг","3 ранг","4 ранг"],c:1,e:"Для команды «Мут» нужен минимум 2 ранг."},
+{q:"Что такое «тестер» в контексте бота (@xnr_v1)?",o:["Обычный пользователь","Пользователь с безлимитными карточками и приоритетом","Модератор","Владелец бота"],c:1,e:"Тестер получает безлимитные карточки и приоритет."},
+{q:"Что бот делает с сообщениями в группе, если его не тегнули и не ответили на его сообщение?",o:["Отвечает на всё","Игнорирует (молчит)","Удаляет","Пересылает владельцу"],c:1,e:"Без тега или ответа на его сообщение бот молчит."}
+];
+const L=["А","Б","В","Г"];
+const card=document.getElementById("card"),fill=document.getElementById("fill"),cnt=document.getElementById("cnt"),sc=document.getElementById("score");
+let i=0,right=0;
+function show(){
+  const d=Q[i];
+  cnt.textContent=(i+1)+"/12";sc.textContent="Верно: "+right;
+  fill.style.width=(i/12*100)+"%";
+  card.innerHTML="";card.style.animation="none";void card.offsetWidth;card.style.animation="";
+  const q=document.createElement("p");q.className="q";q.textContent=d.q;card.append(q);
+  const box=document.createElement("div");box.className="opts";
+  d.o.forEach((t,k)=>{
+    const b=document.createElement("button");b.className="opt";b.type="button";
+    b.innerHTML="<b>"+L[k]+"</b><span></span>";b.lastChild.textContent=t;
+    b.onclick=()=>pick(k);box.append(b);
+  });
+  card.append(box);
+}
+function pick(k){
+  const d=Q[i],bs=[...card.querySelectorAll(".opt")],ok=k===d.c;
+  bs.forEach((b,n)=>{b.disabled=true;if(n===d.c)b.classList.add("ok");else if(n===k)b.classList.add("bad");else b.classList.add("dim")});
+  if(ok)right++;
+  sc.textContent="Верно: "+right;
+  const n=document.createElement("div");n.className="note "+(ok?"ok":"bad");
+  n.textContent=(ok?"Правильно! ":"Неверно. ")+d.e;card.append(n);
+  const nx=document.createElement("button");nx.className="btn";nx.type="button";
+  nx.textContent=i===11?"Узнать результат":"Дальше";
+  nx.onclick=()=>{i++;i<12?show():finish()};card.append(nx);
+}
+function finish(){
+  fill.style.width="100%";cnt.textContent="12/12";
+  const p=Math.round(right/12*100);
+  const m=p===100?"Идеально! Ты знаешь бота как создатель.":p>=75?"Отличный результат!":p>=50?"Неплохо, но есть что повторить.":"Самое время изучить команды бота.";
+  card.innerHTML='<div class="res"><div class="ring" style="--p:'+p+'"><div>'+right+'/12</div></div><h2>'+p+'% правильных ответов</h2><p></p><button class="btn" type="button" id="again">Пройти заново</button></div>';
+  card.querySelector("p").textContent=m;
+  document.getElementById("again").onclick=()=>{i=0;right=0;show()};
+}
+show();
+</script>
+</body>
+</html>
