@@ -40,6 +40,13 @@ h1 span{color:var(--neon)}
 .ring div{width:140px;height:140px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:2.4rem;font-weight:800;color:var(--neon);text-shadow:0 0 14px var(--neon)}
 .res h2{margin:0 0 6px;font-size:1.4rem}
 .res p{margin:4px 0;color:var(--mute)}
+.inp{width:100%;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:1rem}
+.inp:focus{outline:none;border-color:var(--neon);box-shadow:0 0 14px #19f0d244}
+.err{color:var(--bad);font-size:.9rem;margin-top:8px;min-height:1em}
+.rate{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rb{padding:14px 0;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--text);font:inherit;font-size:1.1rem;cursor:pointer;transition:all .2s}
+.rb.on{border-color:var(--neon);background:#19f0d222;box-shadow:0 0 14px #19f0d255;color:var(--neon)}
+.tg{display:block;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -95,15 +102,31 @@ function pick(k){
   nx.textContent=i===11?"Узнать результат":"Дальше";
   nx.onclick=()=>{i++;i<12?show():finish()};card.append(nx);
 }
-function finish(){send();try{localStorage.setItem('quizDone',JSON.stringify({right:right}))}catch(e){}done(right)}
-function done(r){
+let pname='',rating=0;
+const API='';
+function send(){try{fetch(API+'/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pname,score:right,total:12,percent:Math.round(right/12*100),rating:rating,answers:log})}).catch(()=>{})}catch(e){}}
+function start(){
+  cnt.textContent="0/12";sc.textContent="";fill.style.width="0";
+  card.innerHTML='<p class="q">Как тебя зовут?</p><input id="nm" class="inp" type="text" maxlength="30" placeholder="Введи своё имя" autocomplete="name"><div class="err" id="er"></div><button class="btn" type="button" id="go">Начать</button>';
+  const nm=document.getElementById("nm");
+  const run=()=>{const v=nm.value.trim();if(v.length<2){document.getElementById("er").textContent="Введи имя (минимум 2 буквы)";return}pname=v;i=0;right=0;log=[];show()};
+  document.getElementById("go").onclick=run;nm.onkeydown=e=>{if(e.key==="Enter")run()};
+}
+function finish(){
+  fill.style.width="100%";cnt.textContent="12/12";
+  card.innerHTML='<p class="q">Оцени бота от 1 до 10</p><div class="rate" id="rt"></div><div class="err" id="er"></div><button class="btn" type="button" id="snd">Отправить ответы</button>';
+  const rt=document.getElementById("rt");
+  for(let n=1;n<=10;n++){const b=document.createElement("button");b.type="button";b.className="rb";b.textContent=n;b.onclick=()=>{rating=n;[...rt.children].forEach(x=>x.classList.toggle("on",x===b))};rt.append(b)}
+  document.getElementById("snd").onclick=()=>{if(!rating){document.getElementById("er").textContent="Выбери оценку от 1 до 10";return}send();try{localStorage.setItem('quizDone',JSON.stringify({right:right,name:pname,rating:rating}))}catch(e){}done(right,pname,rating)};
+}
+function done(r,n,g){
   fill.style.width="100%";cnt.textContent="12/12";sc.textContent="Верно: "+r;
   const p=Math.round(r/12*100);
-  card.innerHTML='<div class="res"><div class="ring" style="--p:'+p+'"><div>'+r+'/12</div></div><h2>'+p+'% правильных ответов</h2><p>Ваши ответы отправлены ✅</p><p>Спасибо за участие! Пройти опрос повторно нельзя.</p></div>';
+  card.innerHTML='<div class="res"><div class="ring" style="--p:'+p+'"><div>'+r+'/12</div></div><h2></h2><p>Ваши ответы отправлены ✅</p><p class="rr"></p><a class="btn tg" href="https://t.me/VSmarello_bot" target="_blank" rel="noopener">Открыть бота @VSmarello_bot</a><p>Пройти опрос повторно нельзя.</p></div>';
+  card.querySelector("h2").textContent=n+", "+p+"% правильных ответов";
+  card.querySelector(".rr").textContent="Твоя оценка боту: "+g+"/10";
 }
-const API='';
-function send(){try{fetch(API+'/api/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({score:right,total:12,percent:Math.round(right/12*100),answers:log})}).catch(()=>{})}catch(e){}}
-try{const sv=localStorage.getItem('quizDone');if(sv){right=JSON.parse(sv).right;done(right)}else show()}catch(e){show()}
+try{const sv=localStorage.getItem('quizDone');if(sv){const o=JSON.parse(sv);done(o.right,o.name||"Участник",o.rating||"-")}else start()}catch(e){start()}
 </script>
 </body>
 </html>
